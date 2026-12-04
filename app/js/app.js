@@ -17,7 +17,6 @@ const elapsedEl = document.getElementById("elapsed");
 const remainingEl = document.getElementById("remaining");
 const volEl = document.getElementById("volume");
 const historyEl = document.getElementById("historyList");
-const scheduleEl = document.getElementById("scheduleList");
 const mini = document.getElementById("miniPlayer");
 const miniTitle = document.getElementById("miniTitle");
 const miniArt = document.getElementById("miniArt");
@@ -28,16 +27,6 @@ let loading = false;
 let metaTimer = null;
 let nowPlaying = { title: "Radio AI FM", artist: "AI-радио будущего", art: DEFAULT_ART, elapsed: 0, duration: 0 };
 let deferredPrompt = null;
-
-const SCHEDULE = [
-  { time: "07:00", title: "Утренний запуск", host: "Алекс Волна" },
-  { time: "10:00", title: "Дневной поток", host: "Мария Эфир" },
-  { time: "13:00", title: "AI Микс", host: "Radio AI FM" },
-  { time: "16:00", title: "Вечерняя атмосфера", host: "Макс Частота" },
-  { time: "19:00", title: "Ночная волна", host: "Мария Эфир" },
-  { time: "22:00", title: "Cosmos Late Night", host: "Алекс Волна" },
-  { time: "00:00", title: "Автоматический эфир", host: "Radio AI FM" }
-];
 
 function svgPlay() {
   return `<svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
@@ -55,10 +44,13 @@ function svgPauseSm() {
 function setPlayIcons() {
   const icon = playing ? svgPause() : svgPlay();
   const iconSm = playing ? svgPauseSm() : svgPlaySm();
-  playBtn.innerHTML = icon;
+  playBtn.innerHTML = icon + `<span>${playing ? "Пауза" : "Слушать"}</span>`;
   playMini.innerHTML = iconSm;
   playBtn.classList.toggle("loading", loading && playing);
-  playBtn.setAttribute("aria-label", playing ? "Пауза" : "Слушать");
+  for (const button of [playBtn, playMini]) {
+    button.setAttribute("aria-label", playing ? "Пауза" : "Слушать эфир");
+    button.setAttribute("aria-pressed", String(playing));
+  }
 }
 
 function setStatus(text, isError = false) {
@@ -66,8 +58,10 @@ function setStatus(text, isError = false) {
   statusEl.classList.toggle("error", isError);
 }
 
+let playbackAttempt = 0;
 async function togglePlay() {
   if (playing) {
+    playbackAttempt++;
     audio.pause();
     audio.removeAttribute("src");
     audio.load();
@@ -78,6 +72,7 @@ async function togglePlay() {
     updateMediaSession();
     return;
   }
+  const attempt = ++playbackAttempt;
   loading = true;
   playing = true;
   setPlayIcons();
@@ -87,20 +82,25 @@ async function togglePlay() {
     audio.load();
     await audio.play();
   } catch (err) {
+    if (attempt !== playbackAttempt) return;
     playing = false;
     loading = false;
     setPlayIcons();
-    setStatus("Не удалось запустить эфир. Нажмите ещё раз.", true);
+    setStatus(err.name === "NotAllowedError"
+      ? "Нажмите «Слушать», чтобы включить эфир."
+      : "Не удалось запустить эфир. Нажмите ещё раз.", err.name !== "NotAllowedError");
   }
 }
 
 audio.addEventListener("playing", () => {
+  if (!playing) { audio.pause(); return; }
   loading = false;
   setPlayIcons();
   setStatus("В эфире");
   updateMediaSession();
 });
 audio.addEventListener("waiting", () => {
+  if (!playing) return;
   loading = true;
   setPlayIcons();
   setStatus("Буферизация…");
@@ -238,46 +238,31 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-function moscowMinutes() {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Moscow", hour: "2-digit", minute: "2-digit", hour12: false
-  }).formatToParts(new Date());
-  const h = Number(parts.find((p) => p.type === "hour").value);
-  const m = Number(parts.find((p) => p.type === "minute").value);
-  return h * 60 + m;
-}
-
-function renderSchedule() {
-  const now = moscowMinutes();
-  const times = SCHEDULE.map((s) => {
-    const [h, m] = s.time.split(":").map(Number);
-    return h * 60 + m;
-  });
-  let current = 0;
-  for (let i = 0; i < times.length; i++) {
-    const start = times[i];
-    const end = times[(i + 1) % times.length];
-    if (end > start) {
-      if (now >= start && now < end) current = i;
-    } else if (now >= start || now < end) {
-      current = i;
-    }
-  }
-  scheduleEl.innerHTML = SCHEDULE.map((s, i) => {
-    const badge = i === current
-      ? `<span class="badge live">В ЭФИРЕ</span>`
-      : i === (current + 1) % SCHEDULE.length
-        ? `<span class="badge soon">СКОРО</span>`
-        : "";
-    return `<div class="sched-item">
-      <div class="time-badge">${s.time}</div>
-      <div><b>${s.title}</b><span>${s.host}</span></div>
-      ${badge}
-    </div>`;
-  }).join("");
+let newsLoading = false;
+let newsLoaded = false;
+async function fetchNews() {
+  if (newsLoading) return;
+  newsLoading = true;
+  const list = document.getElementById("newsList");
+  try {
+    const res = await fetch("../news.json", { cache: "no-store" });
+    if (!res.ok) throw new Error("News unavailable");
+    const items = await res.json();
+    if (!Array.isArray(items)) throw new Error("Invalid news");
+    const dateValue = value => {
+      const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(value || "");
+      return m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) : 0;
+    };
+    list.innerHTML = items.slice().sort((a,b) => dateValue(b.date) - dateValue(a.date))
+      .map(n => `<article class="news-card"><span class="news-tag">${escapeHtml(n.tag || "")} · ${escapeHtml(n.date || "")}</span><h3>${escapeHtml(n.title || "")}</h3><p>${escapeHtml(n.text || "")}</p></article>`).join("") || "Новостей пока нет.";
+    newsLoaded = true;
+  } catch {
+    if (!newsLoaded) list.textContent = "Новости временно недоступны. Проверьте подключение к интернету.";
+  } finally { newsLoading = false; }
 }
 
 function showScreen(id) {
+  if (id === "news") fetchNews();
   document.querySelectorAll(".screen").forEach((el) => el.classList.toggle("active", el.id === "screen-" + id));
   document.querySelectorAll(".tab").forEach((el) => el.classList.toggle("active", el.dataset.screen === id));
   mini.classList.toggle("show", id !== "player");
@@ -344,17 +329,13 @@ document.getElementById("installBtn").addEventListener("click", async () => {
 });
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js");
-}
-
-const params = new URLSearchParams(location.search);
-if (params.get("play") === "1") {
-  togglePlay();
+  navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+    .then(registration => registration.update()).catch(() => {});
 }
 
 setPlayIcons();
 renderNow();
-renderSchedule();
+fetchNews();
 fetchNowPlaying();
 setInterval(fetchNowPlaying, 12000);
 setInterval(() => {
@@ -363,7 +344,11 @@ setInterval(() => {
     renderNow();
   }
 }, 1000);
-setInterval(renderSchedule, 30000);
+setInterval(fetchNews, 60000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) { fetchNews(); fetchNowPlaying(); }
+});
+window.addEventListener("load", () => { if (!playing && playbackAttempt === 0) togglePlay(); });
 
 /* ===== Голосование за текущий трек =====
    Эндпоинт тот же, что и на сайте (aifm.su).
