@@ -764,7 +764,7 @@
       const data = await res.json();
       
       if (res.ok) {
-        result.textContent = `✓ Ваш голос учтён! Всего голосов за этот трек: ${data.votes}`;
+        result.textContent = '✓ Ваш голос учтён! Итоги — в эфире Радио Ай ФМ.';
         result.className = 'vote-result success show';
         updateNowPlaying();
       } else if (res.status === 409) {
