@@ -1,5 +1,5 @@
-const CACHE = "aifm-app-20261204";
-const PRECACHE = ["./", "./index.html", "./css/app.css?v=20261204", "./js/app.js?v=20261204", "./manifest.webmanifest", "./offline.html", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-96.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png", "./icons/maskable-512.png"];
+const CACHE = "aifm-app-20261214-1";
+const PRECACHE = ["./", "./index.html", "./css/app.css?v=20261204", "./js/app.js?v=20261214-1", "./manifest.webmanifest", "./offline.html", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-96.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png", "./icons/maskable-512.png"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
 });

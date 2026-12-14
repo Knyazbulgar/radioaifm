@@ -399,7 +399,7 @@ async function sendVote() {
     const data = await res.json().catch(() => ({}));
 
     if (res.ok) {
-      voteResultEl.textContent = "✓ Ваш голос учтён! Всего голосов за этот трек: " + (data.votes != null ? data.votes : "—");
+      voteResultEl.textContent = "✓ Ваш голос учтён! Итоги — в эфире Радио Ай ФМ.";
       voteResultEl.className = "vote-result success show";
       voteBtnEl.innerHTML = '<span aria-hidden="true">✓</span><span>Спасибо за голос</span>';
       setTimeout(resetVoteBtn, 4000);
