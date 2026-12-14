@@ -1,54 +1,61 @@
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
   const form = document.getElementById('advertiser-form');
-  
-  if (!form) {
-    console.error('Форма не найдена');
-    return;
+  if (!form) return;
+
+  const button = form.querySelector('button[type="submit"]');
+  const status = document.getElementById('form-message');
+  const field = name => form.elements.namedItem(name);
+  const read = name => field(name).value.trim();
+  const endpoint = 'https://radioaifm-contact.pesnibulgara.workers.dev';
+
+  function show(text, type) {
+    status.className = 'form-message ' + type;
+    status.textContent = text;
   }
 
-  form.addEventListener('submit', async function(e) {
-    e.preventDefault();
+  form.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    if (button.disabled || !form.reportValidity()) return;
+    if (!read('name')) {
+      show('Укажите ваше имя.', 'error');
+      field('name').focus();
+      return;
+    }
 
-    const formData = {
-      name: form.querySelector('input[name="name"]').value.trim(),
-      email: form.querySelector('input[name="email"]').value.trim(),
-      company: form.querySelector('input[name="company"]').value.trim() || 'не указано',
-      phone: form.querySelector('input[name="phone"]').value.trim() || 'не указано',
-      budget: form.querySelector('select[name="budget"]').value,
-      message: form.querySelector('textarea[name="message"]').value.trim()
-    };
-
-    const btn = form.querySelector('.btn-primary');
-    const messageEl = document.getElementById('form-message');
-    
-    btn.disabled = true;
-    btn.textContent = 'Отправка…';
-    messageEl.textContent = '';
-    messageEl.className = 'form-message';
+    // The existing contact service forwards only name, email and message.
+    const message = [
+      '📣 ЗАЯВКА НА РЕКЛАМУ',
+      'Компания: ' + (read('company') || 'не указана'),
+      'Телефон: ' + (read('phone') || 'не указан'),
+      'Бюджет: ' + field('budget').selectedOptions[0].textContent.trim(),
+      '',
+      read('message') || 'Без комментария'
+    ].join('\n');
+    const payload = { name: read('name'), email: read('email'), message };
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25000);
+    button.disabled = true;
+    button.textContent = 'Отправка…';
+    show('', '');
 
     try {
-      const response = await fetch('https://radioaifm-advertiser.pesnibulgara.workers.dev', {
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(payload),
+        signal: controller.signal
       });
-
-      const data = await response.json();
-
-      if (data.ok) {
-        messageEl.textContent = '✅ Заявка отправлена! Мы свяжемся с вами в течение 24 часов.';
-        messageEl.className = 'form-message success';
-        form.reset();
-      } else {
-        messageEl.textContent = '❌ Ошибка: ' + (data.error || 'Попробуйте ещё раз');
-        messageEl.className = 'form-message error';
-      }
-    } catch (error) {
-      messageEl.textContent = '❌ Ошибка подключения. Проверьте интернет.';
-      messageEl.className = 'form-message error';
+      const result = await response.json();
+      if (!response.ok || result?.ok !== true) throw new Error('Unconfirmed');
+      form.reset();
+      show('Заявка отправлена! Мы свяжемся с вами в течение 24 часов.', 'success');
+    } catch {
+      show('Доставку подтвердить не удалось. Данные остались в форме. Можно написать нам на почту ниже.', 'error');
     } finally {
-      btn.disabled = false;
-      btn.textContent = 'Отправить заявку';
+      clearTimeout(timeout);
+      button.disabled = false;
+      button.textContent = 'Отправить заявку';
     }
   });
+  button.disabled = false;
 });

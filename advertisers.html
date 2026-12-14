@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Реклама на Radio AI FM — Разместить объявление</title>
+  <title>Разместить рекламу на Радио Ай ФМ</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -56,19 +56,21 @@
     }
     .success { color: #4caf50; }
     .error { color: #ff6b6b; }
+    .alternative { color: #c4c6cf; text-align: center; }
+    .alternative a { color: #a7d6ff; }
   </style>
 </head>
 <body>
 
 <div class="container">
-  <h1>Разместить рекламу на Radio AI FM</h1>
+  <h1>Разместить рекламу на Радио Ай ФМ</h1>
   <p class="subtitle">Заполните форму — мы свяжемся с вами в течение 24 часов</p>
 
-  <form id="advertiser-form">
-    <input type="text" name="name" placeholder="Ваше имя" required>
-    <input type="email" name="email" placeholder="Email" required>
-    <input type="text" name="company" placeholder="Компания">
-    <input type="tel" name="phone" placeholder="Телефон">
+  <form id="advertiser-form" method="post">
+    <input type="text" name="name" placeholder="Ваше имя" autocomplete="name" maxlength="100" required>
+    <input type="email" name="email" placeholder="Email" autocomplete="email" maxlength="254" required>
+    <input type="text" name="company" placeholder="Компания" autocomplete="organization" maxlength="160">
+    <input type="tel" name="phone" placeholder="Телефон" autocomplete="tel" maxlength="48">
 
     <select name="budget" required>
       <option value="">Выберите бюджет</option>
@@ -77,13 +79,14 @@
       <option value="200k_plus">Более 200 000 ₽</option>
     </select>
 
-    <textarea name="message" placeholder="Сообщение" rows="4"></textarea>
+    <textarea name="message" placeholder="Сообщение" rows="4" maxlength="3000"></textarea>
 
-    <button type="submit" class="btn-primary">Отправить заявку</button>
-    <div id="form-message"></div>
+    <button type="submit" class="btn-primary" disabled>Отправить заявку</button>
+  <div id="form-message" role="status" aria-live="polite"></div>
+  <p class="alternative">Также можно написать на <a href="mailto:radioaifm@mail.ru">radioaifm@mail.ru</a></p>
   </form>
 </div>
 
-<script src="advertiser-form.js"></script>
+<script src="advertiser-form.js?v=20261214-1"></script>
 </body>
 </html>
