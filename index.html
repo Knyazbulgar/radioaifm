@@ -342,57 +342,31 @@
       margin-left: 0;
     }
   }
-  .studio-banner {
-    min-height: 250px;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 12px;
-    padding: 30px 26px;
-    border: 1px solid rgba(119, 233, 222, 0.45);
-    background: linear-gradient(90deg, #0b1019ed, #0b10196b), url('./studio-banner.jpg') center / cover;
-    color: #f3f5fa;
-    text-decoration: none;
-    overflow: hidden;
+  .studio-banner, .studio-banner:hover {
+    position:relative; isolation:isolate; overflow:hidden; min-height:250px;
+    display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+    gap:14px; padding:32px 6%; border:1px solid #63513c;
+    background:radial-gradient(ellipse at 95% 68%,#493077 0,transparent 49%),linear-gradient(125deg,#080e20,#192446);
+    color:#fffaf0; text-decoration:none;
   }
-  .studio-banner:hover, .studio-banner:focus-visible {
-    border-color: #77e9de;
-    background: linear-gradient(90deg, #0b1019e0, #0b10194d), url('./studio-banner.jpg') center / cover;
+  .studio-banner::before {
+    content:""; position:absolute; z-index:-1; inset:0;
+    background:radial-gradient(1px 1px at 70% 20%,#fff,transparent) 0 0/39px 47px,
+      radial-gradient(1.5px 1.5px at 85% 70%,#ffd89f,transparent) 0 0/77px 67px;
   }
-  .studio-banner__mark {
-    position: absolute;
-    top: 10px;
-    right: 12px;
-    font-size: 10px;
-    color: #d3e5eb;
-    background: #0b1019b3;
-    padding: 3px 7px;
-    border-radius: 4px;
+  .studio-banner::after {
+    content:""; position:absolute; z-index:-1; width:48%; aspect-ratio:1; right:-15%; bottom:-20%;
+    border-radius:50%; background:radial-gradient(circle at 69% 75%,#080c20 37%,#292557 59%,#995a78 65%,#ffcd86 71%);
+    box-shadow:-3px -3px 10px #ffc17770,-9px -9px 36px #f9986860;
   }
-  .studio-banner__name {
-    font-size: clamp(34px, 5vw, 50px);
-    font-weight: 900;
-    letter-spacing: -0.045em;
-    line-height: 0.95;
-  }
-  .studio-banner__name em {
-    color: #77e9de;
-    font-style: normal;
-  }
-  .studio-banner__description {
-    font-size: 14px;
-    line-height: 1.4;
-  }
-  .studio-banner__cta {
-    border-radius: 6px;
-    background: #77e9de;
-    color: #0b1019;
-    padding: 10px 16px;
-    font-size: 13px;
-    font-weight: 700;
-  }
+  .studio-banner:hover, .studio-banner:focus-visible {border-color:#ffda97}
+  .studio-banner__mark {position:absolute; top:12px; right:15px; font-size:11px; color:#c5c8da}
+  .studio-banner__brand {color:#f4cb84; font:700 11px system-ui; letter-spacing:.18em}
+  .studio-banner__name {font:800 clamp(27px,4.6vw,46px)/1.07 system-ui; letter-spacing:-.045em}
+  .studio-banner__description {font:500 15px/1.45 system-ui; text-shadow:0 1px 4px #080e20}
+  .studio-banner__cta {border-radius:24px; background:#f4cb84; color:#151222; padding:10px 17px; font:bold 14px system-ui}
+  .studio-banner:hover .studio-banner__cta {background:#ffe0a6}
+  @media(max-width:720px){.ad-grid{grid-template-columns:minmax(0,1fr)} .studio-banner__name{font-size:clamp(25px,9vw,44px)}}
   .ad-banner--live {
     border-style: solid;
     border-color: rgba(84,184,255,0.5);
@@ -532,11 +506,12 @@
           </div>
         </a>
       </div>
-      <a class="ad-banner ad-banner--square studio-banner" href="https://studiobulgar.ru/" target="_blank" rel="noopener">
+      <a class="ad-banner ad-banner--square studio-banner" href="https://chudosfera.ru/?utm_source=aifm.su&amp;utm_medium=banner&amp;utm_campaign=chudosfera_launch&amp;utm_content=home" target="_blank" rel="noopener sponsored">
         <span class="studio-banner__mark">Реклама</span>
-        <strong class="studio-banner__name">Студия<br><em>Булгар</em></strong>
-        <span class="studio-banner__description">Игры для ПК и VR, песни, радио и видео</span>
-        <span class="studio-banner__cta">Перейти на сайт →</span>
+        <span class="studio-banner__brand">◈ СТУДИЯ</span>
+        <strong class="studio-banner__name">Чудосфера</strong>
+        <span class="studio-banner__description">Игры для ПК и VR<br>Авторские песни и клипы</span>
+        <span class="studio-banner__cta">chudosfera.ru →</span>
       </a>
       <div class="ad-banner ad-banner--square">
         <div class="ad-banner__inner ad-banner__inner--col">
@@ -641,7 +616,7 @@
     <a href="/news.html">Новости</a>
     <a href="#team">Ведущие</a>
     <a href="#contacts">Контакты</a>
-    <a href="https://studiobulgar.ru/">Студия Булгар — официальный сайт</a>
+    <a href="https://chudosfera.ru/?utm_source=aifm.su&amp;utm_medium=referral&amp;utm_campaign=chudosfera_launch&amp;utm_content=footer">Студия «Чудосфера» — официальный сайт</a>
   </div>
   <div style="text-align:center;color:var(--muted);font-size:0.8rem;">
     <div style="font-size:1.4rem;margin-bottom:0.5rem;">📡</div>
