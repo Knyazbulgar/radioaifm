@@ -349,15 +349,20 @@
     background:radial-gradient(ellipse at 95% 68%,#493077 0,transparent 49%),linear-gradient(125deg,#080e20,#192446);
     color:#fffaf0; text-decoration:none;
   }
-  .studio-banner::before {
-    content:""; position:absolute; z-index:-1; inset:0;
-    background:radial-gradient(1px 1px at 70% 20%,#fff,transparent) 0 0/39px 47px,
-      radial-gradient(1.5px 1.5px at 85% 70%,#ffd89f,transparent) 0 0/77px 67px;
-  }
+  .studio-banner {container-type:inline-size}
   .studio-banner::after {
-    content:""; position:absolute; z-index:-1; width:48%; aspect-ratio:1; right:-15%; bottom:-20%;
-    border-radius:50%; background:radial-gradient(circle at 69% 75%,#080c20 37%,#292557 59%,#995a78 65%,#ffcd86 71%);
-    box-shadow:-3px -3px 10px #ffc17770,-9px -9px 36px #f9986860;
+    content:""; position:absolute; z-index:-1; right:4%; bottom:10%;
+    width:clamp(54px,calc(50% - 78px),155px); aspect-ratio:1; border-radius:50%;
+    background:
+      radial-gradient(ellipse 18% 9% at 29% 18%,#fff 0%,#fff9 26%,transparent 88%),
+      radial-gradient(circle at 35% 34%,transparent 47%,#ffe3ad8a 68%,transparent 71%),
+      radial-gradient(circle at 68% 72%,#ffd39d 0%,#fd948e88 13%,transparent 38%),
+      radial-gradient(circle at 44% 44%,#170f46 13%,#5838aa 49%,#9987ff 62%,#e9efff 71%);
+    box-shadow:inset 3px 4px 7px #fdfaffc2,inset -4px -5px 7px #ffe8bfaa,
+      inset 8px 12px 22px #72d9ff99,0 0 1px 1px #e8deff,0 0 24px #ac7aff80;
+  }
+  @container (max-width:390px) {
+    .studio-banner__description {max-width:61%}
   }
   .studio-banner:hover, .studio-banner:focus-visible {border-color:#ffda97}
   .studio-banner__mark {position:absolute; top:12px; right:15px; font-size:11px; color:#c5c8da}
