@@ -343,12 +343,30 @@
     }
   }
   .studio-banner, .studio-banner:hover {
-    display:block; min-width:0; align-self:center; overflow:hidden;
-    background:#050b22; border:1px solid #63513c;
+    position:relative; isolation:isolate; overflow:hidden; min-height:250px;
+    display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+    gap:14px; padding:32px 6%; border:1px solid #63513c;
+    background:radial-gradient(ellipse at 95% 68%,#493077 0,transparent 49%),linear-gradient(125deg,#080e20,#192446);
+    color:#fffaf0; text-decoration:none;
   }
-  .studio-banner img {display:block; width:100%; height:auto}
+  .studio-banner {container-type:inline-size}
+  .studio-banner::after {
+    content:""; position:absolute; z-index:-1; right:4%; bottom:10%;
+    width:clamp(66px,calc(40% - 28px),155px); aspect-ratio:1; border-radius:50%;
+    background:url('./ads/chudosfera.webp') center / contain no-repeat;
+    box-shadow:0 0 24px #ac7aff80;
+  }
+  @container (max-width:390px) {
+    .studio-banner__description {max-width:61%}
+  }
   .studio-banner:hover, .studio-banner:focus-visible {border-color:#ffda97}
-  @media(max-width:720px){.ad-grid{grid-template-columns:minmax(0,1fr)}}
+  .studio-banner__mark {position:absolute; top:12px; right:15px; font-size:11px; color:#c5c8da}
+  .studio-banner__brand {color:#f4cb84; font:700 11px system-ui; letter-spacing:.18em}
+  .studio-banner__name {font:800 clamp(27px,4.6vw,46px)/1.07 system-ui; letter-spacing:-.045em}
+  .studio-banner__description {font:500 15px/1.45 system-ui; text-shadow:0 1px 4px #080e20}
+  .studio-banner__cta {border-radius:24px; background:#f4cb84; color:#151222; padding:10px 17px; font:bold 14px system-ui}
+  .studio-banner:hover .studio-banner__cta {background:#ffe0a6}
+  @media(max-width:720px){.ad-grid{grid-template-columns:minmax(0,1fr)} .studio-banner__name{font-size:clamp(25px,9vw,44px)}}
   .ad-banner--live {
     border-style: solid;
     border-color: rgba(84,184,255,0.5);
@@ -489,7 +507,11 @@
         </a>
       </div>
       <a class="ad-banner ad-banner--square studio-banner" href="https://chudosfera.ru/?utm_source=aifm.su&amp;utm_medium=banner&amp;utm_campaign=chudosfera_launch&amp;utm_content=home" target="_blank" rel="noopener sponsored">
-        <img src="./ads/chudosfera-cover.webp" width="1254" height="1254" loading="lazy" alt="Реклама студии «Чудосфера». Игры для ПК и VR, песни и клипы. Перейти на chudosfera.ru">
+        <span class="studio-banner__mark">Реклама</span>
+        <span class="studio-banner__brand">◈ СТУДИЯ</span>
+        <strong class="studio-banner__name">Чудосфера</strong>
+        <span class="studio-banner__description">Игры для ПК и VR<br>Авторские песни и клипы</span>
+        <span class="studio-banner__cta">chudosfera.ru →</span>
       </a>
       <div class="ad-banner ad-banner--square">
         <div class="ad-banner__inner ad-banner__inner--col">
