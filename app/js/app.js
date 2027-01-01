@@ -197,24 +197,9 @@ if ("mediaSession" in navigator) {
   navigator.mediaSession.setActionHandler("stop", () => { if (playing) togglePlay(); });
 }
 
-let airSeq = 0, airTimer, latestPlay = 0;
-async function fetchNowPlaying() {
-  clearTimeout(airTimer);
-  const seq = ++airSeq;
-  let delay = 12000;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 9000);
-  try {
-    const res = await fetch(METADATA_URL, { cache: "no-store", signal: controller.signal });
-    if (!res.ok) return;
-    const data = await res.json();
-    if (seq !== airSeq || !data.now_playing?.song) return;
+let liveFeed, backupTimer;
+function renderAir(data, changed) {
     const np = data.now_playing;
-    if (np.played_at && np.played_at < latestPlay) return;
-    latestPlay = np.played_at || latestPlay;
-    if (np.duration > 0 && np.elapsed <= np.duration + 15) {
-      delay = Math.min(delay, Math.max(2000, (np.duration - np.elapsed - 3) * 1000));
-    }
     const song = np.song;
     const parsed = parseTrack(song);
     nowPlaying = {
@@ -235,12 +220,16 @@ async function fetchNowPlaying() {
       setCover(nextArtEl, DEFAULT_ART);
     }
 
-    renderHistory(data.song_history || []);
-  } catch {
-    /* keep last known */
-  } finally {
-    clearTimeout(timeout);
-    if (seq === airSeq) airTimer = setTimeout(fetchNowPlaying, delay);
+    if (changed) renderHistory(data.song_history || []);
+}
+async function fetchNowPlaying() {
+  if (liveFeed) return liveFeed.refresh();
+  clearTimeout(backupTimer);
+  try {
+    const r = await fetch(METADATA_URL, {cache:'no-store'});
+    if (r.ok && !liveFeed) renderAir(await r.json(), true);
+  } catch {} finally {
+    if (!liveFeed) backupTimer = setTimeout(fetchNowPlaying, 3000);
   }
 }
 
@@ -359,7 +348,24 @@ if ("serviceWorker" in navigator) {
 setPlayIcons();
 renderNow();
 fetchNews();
-fetchNowPlaying();
+liveFeed = window.aifmLive?.(renderAir);
+if (!liveFeed) fetchNowPlaying();
+async function backupTitle() {
+  if (liveFeed?.fresh()) return;
+  try {
+    const r = await fetch("https://aifm-vote.pesnibulgara.workers.dev/api/web-voting-state", {cache:"no-store"});
+    const d = await r.json();
+    if (r.ok && !liveFeed?.fresh() && d.now_playing?.song) {
+      nowPlaying = {...parseTrack(d.now_playing.song), elapsed:0, duration:0};
+      renderNow();
+      updateMediaSession();
+    }
+  } catch {}
+}
+if (liveFeed) {
+  setTimeout(backupTitle, 1800);
+  setInterval(backupTitle, 10000);
+}
 
 setInterval(() => {
   if (nowPlaying.duration) {
@@ -369,7 +375,7 @@ setInterval(() => {
 }, 1000);
 setInterval(fetchNews, 60000);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) { fetchNews(); fetchNowPlaying(); }
+  if (!document.hidden) { fetchNews(); if (!liveFeed) fetchNowPlaying(); }
 });
 window.addEventListener("load", () => { if (!playing && playbackAttempt === 0) togglePlay(); });
 

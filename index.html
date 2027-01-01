@@ -632,6 +632,7 @@
 <audio id="radioAudio" preload="none"></audio>
 <script defer src="clip-tracking.js?v=20261229-1"></script>
 <script src="advertiser-form.js"></script>
+<script src="app/js/live.js?v=20270101-2"></script>
 
 <script>
   const STREAM_URL = 'https://radio.aifm.su/listen/aifm/radio.mp3';
@@ -728,7 +729,23 @@
   setVolume(document.getElementById('volume').value);
   window.addEventListener('load', () => startPlayback(), { once: true });
 
-  let songTimer;
+  let songTimer, sync, displayedArt;
+  function paintTrack(song) {
+      const artist = song.artist || '';
+      const title  = song.title  || '';
+      const artUrl = song.art;
+
+      displayedArt = artUrl || '';
+      currentSong = {
+        title: title || 'Неизвестный трек',
+        artist: artist || 'Неизвестный исполнитель'
+      };
+
+      const text = artist && title ? `${artist} — ${title}` : title || artist || '';
+      nowPlayingEl.textContent = text;
+
+      showCover(artUrl || "");
+  }
   function showCover(url) {
     if (songCoverEl.dataset.art === url) return;
     songCoverEl.dataset.art = url;
@@ -757,19 +774,14 @@
       if (requestId !== nowRequest) return;
       setVoteAvailability(res.ok && data.web_voting?.allowed === true, data.web_voting?.reason || '');
       if (!res.ok) return;
-      const artist = data.now_playing?.song?.artist || '';
-      const title  = data.now_playing?.song?.title  || '';
-      const artUrl = data.now_playing?.song?.art;
-
-      currentSong = {
-        title: title || 'Неизвестный трек',
-        artist: artist || 'Неизвестный исполнитель'
-      };
-
-      const text = artist && title ? `${artist} — ${title}` : title || artist || '';
-      nowPlayingEl.textContent = text;
-
-      showCover(artUrl || "");
+      const song = data.now_playing?.song;
+      if (!song) { setVoteAvailability(false); return; }
+      if (!sync?.fresh()) paintTrack(song);
+      else if ((displayedArt && song.art !== displayedArt) || (song.title && song.title !== currentSong?.title)) {
+        setVoteAvailability(false, 'Уточняем текущий трек…');
+        sync.refresh();
+        return;
+      } else if (song.title === currentSong?.title) paintTrack(song);
     } catch {
       if (requestId === nowRequest) setVoteAvailability(false, 'Не удалось проверить эфир. Попробуйте чуть позже.');
     } finally {
@@ -782,8 +794,9 @@
     if (voteSending) return;
     voteSending = true;
     setVoteAvailability(voteAllowed);
+    const selected = currentSong && JSON.stringify(currentSong);
     await updateNowPlaying();
-    if (!voteAllowed || !currentSong) {
+    if (!voteAllowed || !currentSong || selected !== JSON.stringify(currentSong)) {
       voteSending = false;
       setVoteAvailability(false, document.getElementById('voteAvailability').textContent);
       return;
@@ -867,6 +880,16 @@
     }
   }
 
+  sync = window.aifmLive?.((data, changed) => {
+    const song = data.now_playing.song;
+    if (!changed && displayedArt === song.art && songCoverEl.dataset.art) return;
+    const different = displayedArt !== song.art || currentSong?.title !== song.title;
+    paintTrack(song);
+    if (different) {
+      setVoteAvailability(false);
+      if (!voteSending) updateNowPlaying();
+    }
+  });
   updateNowPlaying();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !voteSending) updateNowPlaying(); });
 
