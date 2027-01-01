@@ -728,10 +728,31 @@
   setVolume(document.getElementById('volume').value);
   window.addEventListener('load', () => startPlayback(), { once: true });
 
+  let songTimer;
+  function showCover(url) {
+    if (songCoverEl.dataset.art === url) return;
+    songCoverEl.dataset.art = url;
+    songCoverEl.style.backgroundImage = '';
+    songCoverEl.textContent = '🎵';
+    if (!url) return;
+    const img = new Image();
+    img.onload = () => {
+      if (songCoverEl.dataset.art !== url) return;
+      songCoverEl.style.backgroundImage = 'url(' + JSON.stringify(url) + ')';
+      songCoverEl.textContent = '';
+    };
+    img.onerror = () => {
+      if (songCoverEl.dataset.art === url) delete songCoverEl.dataset.art;
+    };
+    img.src = url;
+  }
   async function updateNowPlaying() {
+    clearTimeout(songTimer);
+    const ctrl = new AbortController();
+    const timeout = setTimeout(() => ctrl.abort(), 10000);
     const requestId = ++nowRequest;
     try {
-      const res = await fetch(NOWPLAYING_URL, {cache: 'no-store'});
+      const res = await fetch(NOWPLAYING_URL, {cache: 'no-store', signal: ctrl.signal});
       const data = await res.json();
       if (requestId !== nowRequest) return;
       setVoteAvailability(res.ok && data.web_voting?.allowed === true, data.web_voting?.reason || '');
@@ -739,24 +760,21 @@
       const artist = data.now_playing?.song?.artist || '';
       const title  = data.now_playing?.song?.title  || '';
       const artUrl = data.now_playing?.song?.art;
-      
+
       currentSong = {
         title: title || 'Неизвестный трек',
         artist: artist || 'Неизвестный исполнитель'
       };
-      
+
       const text = artist && title ? `${artist} — ${title}` : title || artist || '';
       nowPlayingEl.textContent = text;
-      
-      if (artUrl) {
-        songCoverEl.style.backgroundImage = `url(${artUrl})`;
-        songCoverEl.textContent = '';
-      } else {
-        songCoverEl.style.backgroundImage = '';
-        songCoverEl.textContent = '🎵';
-      }
+
+      showCover(artUrl || "");
     } catch {
       if (requestId === nowRequest) setVoteAvailability(false, 'Не удалось проверить эфир. Попробуйте чуть позже.');
+    } finally {
+      clearTimeout(timeout);
+      if (requestId === nowRequest) songTimer = setTimeout(updateNowPlaying, document.hidden ? 15000 : 5000);
     }
   }
 
@@ -850,7 +868,7 @@
   }
 
   updateNowPlaying();
-  setInterval(updateNowPlaying, 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !voteSending) updateNowPlaying(); });
 
 </script>
 <script>

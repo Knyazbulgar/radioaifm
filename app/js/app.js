@@ -152,10 +152,13 @@ function setCover(el, src) {
   el.classList.remove("visible");
   const img = new Image();
   img.onload = () => {
+    if (el.dataset.src !== url) return;
     el.src = url;
     el.classList.add("visible");
   };
   img.onerror = () => {
+    if (el.dataset.src !== url) return;
+    delete el.dataset.src;
     el.src = DEFAULT_ART;
     el.classList.add("visible");
   };
@@ -194,11 +197,25 @@ if ("mediaSession" in navigator) {
   navigator.mediaSession.setActionHandler("stop", () => { if (playing) togglePlay(); });
 }
 
+let airSeq = 0, airTimer, latestPlay = 0;
 async function fetchNowPlaying() {
+  clearTimeout(airTimer);
+  const seq = ++airSeq;
+  let delay = 12000;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 9000);
   try {
-    const res = await fetch(METADATA_URL, { cache: "no-store" });
+    const res = await fetch(METADATA_URL, { cache: "no-store", signal: controller.signal });
+    if (!res.ok) return;
     const data = await res.json();
-    const song = data.now_playing?.song || {};
+    if (seq !== airSeq || !data.now_playing?.song) return;
+    const np = data.now_playing;
+    if (np.played_at && np.played_at < latestPlay) return;
+    latestPlay = np.played_at || latestPlay;
+    if (np.duration > 0 && np.elapsed <= np.duration + 15) {
+      delay = Math.min(delay, Math.max(2000, (np.duration - np.elapsed - 3) * 1000));
+    }
+    const song = np.song;
     const parsed = parseTrack(song);
     nowPlaying = {
       ...parsed,
@@ -213,11 +230,17 @@ async function fetchNowPlaying() {
       const n = parseTrack(next);
       nextTitleEl.textContent = n.artist === "AI-радио будущего" ? n.title : `${n.title} — ${n.artist}`;
       setCover(nextArtEl, n.art);
+    } else {
+      nextTitleEl.textContent = "";
+      setCover(nextArtEl, DEFAULT_ART);
     }
 
     renderHistory(data.song_history || []);
   } catch {
     /* keep last known */
+  } finally {
+    clearTimeout(timeout);
+    if (seq === airSeq) airTimer = setTimeout(fetchNowPlaying, delay);
   }
 }
 
@@ -337,7 +360,7 @@ setPlayIcons();
 renderNow();
 fetchNews();
 fetchNowPlaying();
-setInterval(fetchNowPlaying, 12000);
+
 setInterval(() => {
   if (nowPlaying.duration) {
     nowPlaying.elapsed = Math.min(nowPlaying.duration, (nowPlaying.elapsed || 0) + 1);
